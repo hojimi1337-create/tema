@@ -40,7 +40,8 @@ public final class TemaOrdersScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics, mouseX, mouseY, delta);
+        // Avoid the once-per-frame blur pipeline on 1.21.11.
+        graphics.fill(0, 0, this.width, this.height, 0xD0101018);
         graphics.drawCenteredString(this.font, Component.literal("ПРИКАЗЫ ДЛЯ ТЕМЫ"), this.width / 2, 17, 0xFFFFD27A);
         graphics.drawCenteredString(this.font, Component.literal("Для кровати: наведи прицел на неё и нажми кнопку."), this.width / 2, this.height - 18, 0xFFDDDDDD);
         super.render(graphics, mouseX, mouseY, delta);
