@@ -70,8 +70,6 @@ public final class PlayerDogCommands {
                 player.getYRot(), 0.0F);
         dog.tame(player);
         dog.setOrderedToSit(false);
-        dog.setCustomName(Component.literal("Компаньон"));
-        dog.setCustomNameVisible(true);
         dog.setPersistenceRequired();
         level.addFreshEntity(dog);
 
