@@ -195,6 +195,9 @@ public final class PlayerDogEntity extends Wolf {
             if (this.isSleeping() && !isSleepingInAssignedBed()) {
                 this.stopSleeping();
             }
+            if (this.hasPose(Pose.SLEEPING) && !isSleepingInAssignedBed()) {
+                this.setPose(Pose.STANDING);
+            }
             this.setOrderedToSit(false);
         }
     }
@@ -340,7 +343,12 @@ public final class PlayerDogEntity extends Wolf {
         }
 
         if (isExhausted()) {
-            // Exhausted Tema can still be helped into his bed when his owner sleeps.
+            // He remains down while resting in bed; otherwise he can only move
+            // when his owner is asleep and an assigned bed is available.
+            if (owner != null && owner.isSleeping() && isSleepingInAssignedBed()) {
+                this.setNoAi(true);
+                return;
+            }
             if (owner != null && owner.isSleeping() && assignedBed != null
                     && level.getBlockState(assignedBed).getBlock() instanceof BedBlock) {
                 this.setNoAi(false);
