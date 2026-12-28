@@ -42,7 +42,7 @@ public final class TemaStatusScreen extends Screen {
         graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB88A45);
         graphics.drawCenteredString(this.font, Component.literal("ТЕМА — СОСТОЯНИЕ"), this.width / 2, top + 12, 0xFFFFD27A);
 
-        PlayerDogEntity tema = TemaClient.findTema();
+        PlayerDogEntity tema = PlayerDogClient.findTema();
         if (tema == null) {
             graphics.drawCenteredString(this.font, Component.literal("Тема не найден рядом."), this.width / 2, top + 55, 0xFFFFFFFF);
             graphics.drawCenteredString(this.font, Component.literal("Проверь, что он существует в этом мире."), this.width / 2, top + 72, 0xFFB8B8B8);
