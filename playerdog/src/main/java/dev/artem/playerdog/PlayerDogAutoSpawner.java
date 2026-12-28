@@ -14,25 +14,24 @@ public final class PlayerDogAutoSpawner {
     }
 
     /**
-     * Summons the player's companion after they join a world, unless their
-     * companion is already nearby. The entity itself is persistent and saved
-     * by Minecraft with the world.
+     * Spawn Tema only if he does not already exist nearby. A saved corpse
+     * counts as an existing companion, so it is never replaced on reconnect.
      */
     public static void spawnIfMissing(ServerPlayer player) {
         ServerLevel level = player.level();
 
-        boolean alreadyHasCompanion = !level.getEntitiesOfClass(
+        boolean alreadyHasTema = !level.getEntitiesOfClass(
                 PlayerDogEntity.class,
-                player.getBoundingBox().inflate(128.0D),
-                dog -> dog.getOwner() == player
+                player.getBoundingBox().inflate(1024.0D),
+                tema -> tema.getOwner() == player
         ).isEmpty();
 
-        if (alreadyHasCompanion) {
+        if (alreadyHasTema) {
             return;
         }
 
-        PlayerDogEntity dog = ModEntities.PLAYER_DOG.create(level, EntitySpawnReason.COMMAND);
-        if (dog == null) {
+        PlayerDogEntity tema = ModEntities.PLAYER_DOG.create(level, EntitySpawnReason.COMMAND);
+        if (tema == null) {
             return;
         }
 
@@ -50,16 +49,15 @@ public final class PlayerDogAutoSpawner {
                 player.getZ() - flatLook.z * 1.8D
         );
 
-        dog.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
+        tema.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 player.getYRot(), 0.0F);
-        dog.tame(player);
-        dog.setOrderedToSit(false);
-        // No custom name: the companion should have no floating nameplate.
-        dog.setPersistenceRequired();
+        tema.tame(player);
+        tema.setOrderedToSit(false);
+        tema.setPersistenceRequired();
 
-        level.addFreshEntity(dog);
+        level.addFreshEntity(tema);
         player.displayClientMessage(
-                net.minecraft.network.chat.Component.literal("Твой пёс-компаньон появился и следует за тобой!"),
+                net.minecraft.network.chat.Component.literal("Тема появился и следует за тобой!"),
                 false
         );
     }
