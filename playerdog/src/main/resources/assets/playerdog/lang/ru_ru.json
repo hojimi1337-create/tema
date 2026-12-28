@@ -1,3 +1,6 @@
 {
-  "entity.playerdog.player_dog": "Тема"
+  "entity.playerdog.player_dog": "Тема",
+  "key.category.playerdog.controls": "Тема",
+  "key.playerdog.status": "Состояние Темы (G)",
+  "key.playerdog.orders": "Приказы Теме (R)"
 }
