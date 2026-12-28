@@ -1,0 +1,46 @@
+name: Build Player Dog Fabric mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Restore bundled player skin
+        shell: bash
+        run: |
+          base64 --decode playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64 > playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png
+          rm playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64
+          file playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png
+
+      - name: Build mod
+        run: gradle -p playerdog build --no-daemon
+
+      - name: Upload compiled mod
+        uses: actions/upload-artifact@v4
+        with:
+          name: player-dog-fabric-1.21.11
+          path: playerdog/build/libs/player-dog-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 30
