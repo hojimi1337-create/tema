@@ -1,6 +1,6 @@
-# Player Dog Companion — Fabric 1.21.11
+# Тема — Fabric 1.21.11
 
-A tameable companion rendered as a Minecraft player using the supplied 64×64 skin. It uses vanilla wolf AI to follow its owner, sit on command, defend its owner, and persist with the world.
+A loyal player-skin companion with vanilla wolf follow AI.
 
 ## Requirements
 - Minecraft Java Edition 1.21.11
@@ -9,9 +9,13 @@ A tameable companion rendered as a Minecraft player using the supplied 64×64 sk
 - Java 21
 
 ## Commands
-- `/playerdog` or `/playerdog spawn` — summon your companion.
-- `/playerdog follow` — make it follow you again.
-- `/playerdog sit` — make it wait.
-- `/playerdog remove` — remove it.
+- `/tema wakeup` — revive Tema when he is lying down.
+- `/tema revive` — alias for wakeup.
+- `/tema "очнись"` — quoted Russian wakeup alias.
+- `/playerdog` or `/playerdog spawn` — summon Tema.
+- `/playerdog follow` — make Tema follow again.
+- `/playerdog sit` — make Tema wait.
+- `/playerdog revive` — revive Tema.
+- `/playerdog remove` — remove Tema.
 
-The companion is saved with the world. The skin is bundled inside the mod; no extra texture pack is needed.
+When Tema receives lethal damage, he lies on his side and remains in the world. His body is saved with the world and cannot be damaged or removed by further attacks. Use a wakeup command to restore his health and follow AI.
