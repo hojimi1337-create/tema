@@ -50,6 +50,8 @@ jobs:
           )
           print("Restored supplied 64x64 RGBA player skin.")
           PY
+          rm -f playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.webp.b64
+          rm -f playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64
           file playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png
 
       - name: Build mod
