@@ -2,7 +2,6 @@ package dev.artem.playerdog.entity;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.level.Level;
 
@@ -14,10 +13,12 @@ public final class PlayerDogEntity extends Wolf {
         super(type, level);
     }
 
+    /**
+     * Wolf.createAttributes already defines max health, movement speed,
+     * attack damage and follow range through its animal base builder.
+     * Adding those attributes a second time can abort mod initialization.
+     */
     public static AttributeSupplier.Builder createAttributes() {
-        return Wolf.createAttributes()
-                .add(Attributes.MAX_HEALTH, 30.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.32D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D);
+        return Wolf.createAttributes();
     }
 }
