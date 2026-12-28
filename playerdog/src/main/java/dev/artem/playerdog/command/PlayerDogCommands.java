@@ -13,9 +13,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Comparator;
 import java.util.List;
 
 public final class PlayerDogCommands {
@@ -32,7 +38,15 @@ public final class PlayerDogCommands {
                 .then(Commands.literal("wakeup").executes(context -> wakeup(context.getSource())))
                 .then(Commands.literal("wake").executes(context -> wakeup(context.getSource())))
                 .then(Commands.literal("revive").executes(context -> wakeup(context.getSource())))
-                // Use quotes for Cyrillic: /tema "очнись". Brigadier command literals are ASCII-only.
+                .then(Commands.literal("bed").executes(context -> assignBed(context.getSource())))
+                .then(Commands.literal("feed").executes(context -> feed(context.getSource())))
+                .then(Commands.literal("follow").executes(context -> follow(context.getSource())))
+                .then(Commands.literal("stop").executes(context -> stopOrder(context.getSource())))
+                .then(Commands.literal("task")
+                        .then(Commands.argument("type", StringArgumentType.word())
+                                .executes(context -> setTask(context.getSource(),
+                                        StringArgumentType.getString(context, "type")))))
+                // /tema "очнись" is provided as a quoted Cyrillic alias.
                 .then(Commands.argument("action", StringArgumentType.string())
                         .executes(context -> {
                             String action = StringArgumentType.getString(context, "action");
@@ -40,7 +54,7 @@ public final class PlayerDogCommands {
                                 return wakeup(context.getSource());
                             }
                             context.getSource().sendFailure(Component.literal(
-                                    "Напиши /tema wakeup или /tema \"очнись\"."
+                                    "Команды: /tema wakeup, /tema bed, /tema feed, /tema task wood|food|mine."
                             ));
                             return 0;
                         }))
@@ -49,39 +63,152 @@ public final class PlayerDogCommands {
         dispatcher.register(Commands.literal("playerdog")
                 .executes(context -> spawn(context.getSource()))
                 .then(Commands.literal("spawn").executes(context -> spawn(context.getSource())))
-                .then(Commands.literal("follow").executes(context -> setSitting(context.getSource(), false)))
+                .then(Commands.literal("follow").executes(context -> follow(context.getSource())))
                 .then(Commands.literal("sit").executes(context -> setSitting(context.getSource(), true)))
                 .then(Commands.literal("revive").executes(context -> wakeup(context.getSource())))
                 .then(Commands.literal("remove").executes(context -> remove(context.getSource())))
         );
     }
 
+    private static PlayerDogEntity findTema(ServerPlayer player) {
+        return player.level().getEntitiesOfClass(PlayerDogEntity.class,
+                        player.getBoundingBox().inflate(4096.0D),
+                        tema -> tema.getOwner() == player)
+                .stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr))
+                .orElse(null);
+    }
+
     private static int wakeup(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> corpses = findOwnedDogs(player, player.level())
-                .stream()
-                .filter(PlayerDogEntity::isCorpse)
-                .toList();
-
-        if (corpses.isEmpty()) {
-            source.sendFailure(Component.literal("Тело Темы не найдено рядом. Он ещё жив или слишком далеко."));
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || !tema.isCorpse()) {
+            source.sendFailure(Component.literal("Тело Темы не найдено. Он ещё жив или слишком далеко."));
             return 0;
         }
-
-        PlayerDogEntity tema = corpses.get(0);
         if (!tema.reviveTema()) {
             source.sendFailure(Component.literal("Не удалось разбудить Тему."));
             return 0;
         }
-
         source.sendSuccess(() -> Component.literal("ТЕМА ОЧНУЛСЯ! Он снова идёт за тобой."), false);
+        return 1;
+    }
+
+    private static int assignBed(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse()) {
+            source.sendFailure(Component.literal("Тема не найден рядом или не может принять приказ."));
+            return 0;
+        }
+
+        HitResult hit = player.pick(6.0D, 0.0F, false);
+        if (hit.getType() != HitResult.Type.BLOCK || !(hit instanceof BlockHitResult blockHit)) {
+            source.sendFailure(Component.literal("Посмотри на кровать и нажми кнопку ещё раз."));
+            return 0;
+        }
+
+        BlockPos pos = blockHit.getBlockPos();
+        if (!(player.level().getBlockState(pos).getBlock() instanceof BedBlock)) {
+            source.sendFailure(Component.literal("Это не кровать. Посмотри прямо на кровать Темы."));
+            return 0;
+        }
+
+        tema.assignBed(pos);
+        source.sendSuccess(() -> Component.literal("Эта кровать теперь принадлежит Теме. Когда ты ляжешь спать, он тоже пойдёт спать."), false);
+        return 1;
+    }
+
+    private static int feed(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse()) {
+            source.sendFailure(Component.literal("Тема не найден или его нельзя покормить."));
+            return 0;
+        }
+
+        ItemStack held = player.getMainHandItem();
+        int food = foodValue(held);
+        if (food <= 0 || held.isEmpty()) {
+            source.sendFailure(Component.literal("Возьми в руку еду (мясо, хлеб, яблоко, морковь или картофель) и повтори /tema feed."));
+            return 0;
+        }
+
+        held.shrink(1);
+        tema.feedTema(food);
+        source.sendSuccess(() -> Component.literal("Ты покормил Тему. Голод: " + tema.getHungerValue() + "/100."), false);
+        return 1;
+    }
+
+    private static int foodValue(ItemStack stack) {
+        if (stack.is(Items.COOKED_BEEF) || stack.is(Items.COOKED_PORKCHOP) || stack.is(Items.COOKED_MUTTON)) return 25;
+        if (stack.is(Items.BEEF) || stack.is(Items.PORKCHOP) || stack.is(Items.MUTTON) || stack.is(Items.CHICKEN)
+                || stack.is(Items.COOKED_CHICKEN)) return 18;
+        if (stack.is(Items.BREAD) || stack.is(Items.BAKED_POTATO)) return 20;
+        if (stack.is(Items.APPLE) || stack.is(Items.CARROT) || stack.is(Items.POTATO)
+                || stack.is(Items.SWEET_BERRIES)) return 10;
+        return 0;
+    }
+
+    private static int setTask(CommandSourceStack source, String type) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse() || tema.isExhausted()) {
+            source.sendFailure(Component.literal("Тема не может сейчас выполнять приказы."));
+            return 0;
+        }
+
+        int order = switch (type.toLowerCase()) {
+            case "wood", "tree", "дерево" -> PlayerDogEntity.orderWood();
+            case "food", "еда" -> PlayerDogEntity.orderFood();
+            case "mine", "шахта" -> PlayerDogEntity.orderMine();
+            default -> 0;
+        };
+        if (order == 0) {
+            source.sendFailure(Component.literal("Выбери: /tema task wood, /tema task food или /tema task mine."));
+            return 0;
+        }
+
+        tema.setWorkOrder(order);
+        String label = switch (order) {
+            case 1 -> "добывать дерево";
+            case 2 -> "добывать еду";
+            default -> "искать и добывать руду";
+        };
+        source.sendSuccess(() -> Component.literal("Тема отправился " + label + "."), false);
+        return 1;
+    }
+
+    private static int follow(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse() || tema.isExhausted()) {
+            source.sendFailure(Component.literal("Тема сейчас не может идти за тобой."));
+            return 0;
+        }
+        tema.setWorkOrder(0);
+        tema.setOrderedToSit(false);
+        source.sendSuccess(() -> Component.literal("Тема возвращается к тебе."), false);
+        return 1;
+    }
+
+    private static int stopOrder(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse()) {
+            source.sendFailure(Component.literal("Тема не найден."));
+            return 0;
+        }
+        tema.setWorkOrder(0);
+        tema.getNavigation().stop();
+        source.sendSuccess(() -> Component.literal("Тема остановил работу."), false);
         return 1;
     }
 
     private static int spawn(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         ServerLevel level = player.level();
-        PlayerDogEntity existing = findOwnedDog(player, level);
+        PlayerDogEntity existing = findTema(player);
 
         if (existing != null) {
             if (existing.isCorpse()) {
@@ -89,12 +216,12 @@ public final class PlayerDogCommands {
                 return 0;
             }
             existing.setOrderedToSit(false);
-            source.sendSuccess(() -> Component.literal("Тема уже здесь — он снова идёт за тобой."), false);
+            source.sendSuccess(() -> Component.literal("Тема уже здесь."), false);
             return 1;
         }
 
-        PlayerDogEntity dog = ModEntities.PLAYER_DOG.create(level, EntitySpawnReason.COMMAND);
-        if (dog == null) {
+        PlayerDogEntity tema = ModEntities.PLAYER_DOG.create(level, EntitySpawnReason.COMMAND);
+        if (tema == null) {
             source.sendFailure(Component.literal("Не удалось создать Тему."));
             return 0;
         }
@@ -112,12 +239,12 @@ public final class PlayerDogCommands {
                 player.getY(),
                 player.getZ() - flatLook.z * 1.8D
         );
-        dog.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
+        tema.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 player.getYRot(), 0.0F);
-        dog.tame(player);
-        dog.setOrderedToSit(false);
-        dog.setPersistenceRequired();
-        level.addFreshEntity(dog);
+        tema.tame(player);
+        tema.setOrderedToSit(false);
+        tema.setPersistenceRequired();
+        level.addFreshEntity(tema);
 
         source.sendSuccess(() -> Component.literal("Тема появился! Он приручён и будет следовать за тобой."), false);
         return 1;
@@ -125,42 +252,26 @@ public final class PlayerDogCommands {
 
     private static int setSitting(CommandSourceStack source, boolean sitting) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
-        if (dogs.isEmpty()) {
-            source.sendFailure(Component.literal("Сначала призови Тему командой /playerdog."));
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null || tema.isCorpse() || tema.isExhausted()) {
+            source.sendFailure(Component.literal("Тема не может сейчас ждать."));
             return 0;
         }
-        List<PlayerDogEntity> living = dogs.stream().filter(dog -> !dog.isCorpse()).toList();
-        if (living.isEmpty()) {
-            source.sendFailure(Component.literal("Тема сейчас лежит. Напиши /tema wakeup, чтобы разбудить его."));
-            return 0;
-        }
-        living.forEach(dog -> dog.setOrderedToSit(sitting));
-        source.sendSuccess(() -> Component.literal(sitting
-                ? "Тема ждёт на месте."
-                : "Тема снова следует за тобой."), false);
-        return living.size();
+        tema.setWorkOrder(0);
+        tema.setOrderedToSit(sitting);
+        source.sendSuccess(() -> Component.literal(sitting ? "Тема ждёт на месте." : "Тема снова следует за тобой."), false);
+        return 1;
     }
 
     private static int remove(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
-        dogs.forEach(PlayerDogEntity::discard);
-        source.sendSuccess(() -> Component.literal(dogs.isEmpty()
-                ? "Рядом нет Темы."
-                : "Тема отправлен домой."), false);
-        return dogs.size();
-    }
-
-    private static PlayerDogEntity findOwnedDog(ServerPlayer player, ServerLevel level) {
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, level);
-        return dogs.isEmpty() ? null : dogs.get(0);
-    }
-
-    private static List<PlayerDogEntity> findOwnedDogs(ServerPlayer player, ServerLevel level) {
-        // Wide enough to find Tema if the player respawned away from his body.
-        AABB searchBox = player.getBoundingBox().inflate(1024.0D);
-        return level.getEntitiesOfClass(PlayerDogEntity.class, searchBox,
-                dog -> dog.getOwner() == player);
+        PlayerDogEntity tema = findTema(player);
+        if (tema == null) {
+            source.sendSuccess(() -> Component.literal("Рядом нет Темы."), false);
+            return 0;
+        }
+        tema.discard();
+        source.sendSuccess(() -> Component.literal("Тема отправлен домой."), false);
+        return 1;
     }
 }
