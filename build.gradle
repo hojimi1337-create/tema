@@ -23,17 +23,20 @@ loom {
         }
     }
 }
+def skinB64 = file('src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64')
+def skinPng = file('src/main/resources/assets/playerdog/textures/entity/playerdog.png')
+tasks.register('decodePlayerDogSkin') {
+    inputs.file(skinB64)
+    outputs.file(skinPng)
+    doLast {
+        skinPng.bytes = java.util.Base64.decoder.decode(skinB64.text.trim())
+    }
+}
 processResources {
+    dependsOn tasks.named('decodePlayerDogSkin')
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") { expand "version": project.version }
     exclude '**/*.png.b64'
-    doFirst {
-        def encoded = file('src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64')
-        if (encoded.exists()) {
-            def png = file('src/main/resources/assets/playerdog/textures/entity/playerdog.png')
-            png.bytes = java.util.Base64.decoder.decode(encoded.text.trim())
-        }
-    }
 }
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
