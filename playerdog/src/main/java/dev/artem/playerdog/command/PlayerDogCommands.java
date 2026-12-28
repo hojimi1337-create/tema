@@ -38,7 +38,7 @@ public final class PlayerDogCommands {
 
     private static int spawn(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         PlayerDogEntity existing = findOwnedDog(player, level);
 
         if (existing != null) {
@@ -66,7 +66,7 @@ public final class PlayerDogCommands {
                 player.getY(),
                 player.getZ() - flatLook.z * 1.8D
         );
-        dog.moveTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
+        dog.snapTo(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D,
                 player.getYRot(), 0.0F);
         dog.tame(player);
         dog.setOrderedToSit(false);
@@ -81,7 +81,7 @@ public final class PlayerDogCommands {
 
     private static int setSitting(CommandSourceStack source, boolean sitting) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.serverLevel());
+        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
         if (dogs.isEmpty()) {
             source.sendFailure(Component.literal("Сначала призови компаньона командой /playerdog."));
             return 0;
@@ -95,7 +95,7 @@ public final class PlayerDogCommands {
 
     private static int remove(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.serverLevel());
+        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
         dogs.forEach(PlayerDogEntity::discard);
         source.sendSuccess(() -> Component.literal(dogs.isEmpty()
                 ? "Рядом нет твоего компаньона."
