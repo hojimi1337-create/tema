@@ -19,18 +19,20 @@ public final class PlayerDogModel extends HumanoidModel<HumanoidRenderState> {
 
     public PlayerDogModel(ModelPart root) {
         super(root);
-        this.jacket = root.getChild("jacket");
-        this.leftSleeve = root.getChild("left_sleeve");
-        this.rightSleeve = root.getChild("right_sleeve");
-        this.leftPants = root.getChild("left_pants");
-        this.rightPants = root.getChild("right_pants");
+
+        // PlayerModel.createMesh nests overlays under their matching body parts.
+        this.jacket = body.getChild("jacket");
+        this.leftSleeve = leftArm.getChild("left_sleeve");
+        this.rightSleeve = rightArm.getChild("right_sleeve");
+        this.leftPants = leftLeg.getChild("left_pants");
+        this.rightPants = rightLeg.getChild("right_pants");
     }
 
     @Override
     public void setupAnim(HumanoidRenderState state) {
         super.setupAnim(state);
 
-        // Copy the animated base-part transforms to the skin's outer layers.
+        // Keep the skin's outer layers aligned with the animated base parts.
         jacket.loadPose(body.storePose());
         leftSleeve.loadPose(leftArm.storePose());
         rightSleeve.loadPose(rightArm.storePose());
