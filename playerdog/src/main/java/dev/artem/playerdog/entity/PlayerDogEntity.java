@@ -209,9 +209,10 @@ public final class PlayerDogEntity extends Wolf {
         this.setNoAi(true);
         this.setOrderedToSit(false);
         this.getNavigation().stop();
-        if (!this.isSleeping()) {
-            this.startSleeping(this.blockPosition());
+        if (this.isSleeping()) {
+            this.stopSleeping();
         }
+        this.setPose(Pose.SLEEPING);
         this.setPersistenceRequired();
         if (this.getOwner() instanceof ServerPlayer owner) {
             owner.displayClientMessage(Component.literal("Тема обессилел! Покорми его и дай ему поспать."), false);
@@ -239,7 +240,7 @@ public final class PlayerDogEntity extends Wolf {
         if (this.isSleeping()) {
             this.stopSleeping();
         }
-        this.startSleeping(this.blockPosition());
+        this.setPose(Pose.SLEEPING);
         this.setPersistenceRequired();
         applyTemaName();
     }
@@ -255,6 +256,7 @@ public final class PlayerDogEntity extends Wolf {
         this.entityData.set(DATA_CORPSE, false);
         this.entityData.set(DATA_EXHAUSTED, false);
         this.setNoAi(false);
+        this.setPose(Pose.STANDING);
         this.setHealth(this.getMaxHealth());
         setHunger(50);
         setEnergy(50);
@@ -283,6 +285,9 @@ public final class PlayerDogEntity extends Wolf {
             if (!isSleepingInAssignedBed()) {
                 if (this.isSleeping()) {
                     this.stopSleeping();
+                }
+                if (this.hasPose(Pose.SLEEPING)) {
+                    this.setPose(Pose.STANDING);
                 }
                 this.setNoAi(false);
                 this.setOrderedToSit(false);
@@ -555,14 +560,10 @@ public final class PlayerDogEntity extends Wolf {
         if (isCorpse()) {
             this.setHealth(1.0F);
             this.setNoAi(true);
-            if (!this.isSleeping()) {
-                this.startSleeping(this.blockPosition());
-            }
+            this.setPose(Pose.SLEEPING);
         } else if (isExhausted()) {
             this.setNoAi(true);
-            if (!this.isSleeping()) {
-                this.startSleeping(this.blockPosition());
-            }
+            this.setPose(Pose.SLEEPING);
         }
     }
 }
