@@ -22,16 +22,34 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
 
-      - name: Restore bundled player skin
+      - name: Restore exact bundled player skin
         shell: bash
         run: |
-          base64 --decode playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64 > playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png
-          rm playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png.b64
+          set -euo pipefail
+          base64 --decode playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.webp.b64 > /tmp/playerdog-skin.webp
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image
+          source = Image.open("/tmp/playerdog-skin.webp").convert("RGBA")
+          if source.size != (64, 64):
+              raise SystemExit(f"Expected a 64x64 skin, got {source.size}")
+          source.save(
+              "playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png",
+              format="PNG",
+              optimize=True,
+          )
+          print("Restored supplied 64x64 RGBA player skin.")
+          PY
           file playerdog/src/main/resources/assets/playerdog/textures/entity/playerdog.png
 
       - name: Build mod
