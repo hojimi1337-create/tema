@@ -32,8 +32,7 @@ public final class PlayerDogCommands {
                 .then(Commands.literal("wakeup").executes(context -> wakeup(context.getSource())))
                 .then(Commands.literal("wake").executes(context -> wakeup(context.getSource())))
                 .then(Commands.literal("revive").executes(context -> wakeup(context.getSource())))
-                // Brigadier accepts Cyrillic in a quoted string argument:
-                // /tema "очнись". Unquoted command literals are ASCII-only.
+                // Use quotes for Cyrillic: /tema "очнись". Brigadier command literals are ASCII-only.
                 .then(Commands.argument("action", StringArgumentType.string())
                         .executes(context -> {
                             String action = StringArgumentType.getString(context, "action");
@@ -59,7 +58,7 @@ public final class PlayerDogCommands {
 
     private static int wakeup(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> corpses = findOwnedDogs(player, player.serverLevel())
+        List<PlayerDogEntity> corpses = findOwnedDogs(player, player.level())
                 .stream()
                 .filter(PlayerDogEntity::isCorpse)
                 .toList();
@@ -81,7 +80,7 @@ public final class PlayerDogCommands {
 
     private static int spawn(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         PlayerDogEntity existing = findOwnedDog(player, level);
 
         if (existing != null) {
@@ -126,7 +125,7 @@ public final class PlayerDogCommands {
 
     private static int setSitting(CommandSourceStack source, boolean sitting) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.serverLevel());
+        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
         if (dogs.isEmpty()) {
             source.sendFailure(Component.literal("Сначала призови Тему командой /playerdog."));
             return 0;
@@ -145,7 +144,7 @@ public final class PlayerDogCommands {
 
     private static int remove(CommandSourceStack source) throws CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.serverLevel());
+        List<PlayerDogEntity> dogs = findOwnedDogs(player, player.level());
         dogs.forEach(PlayerDogEntity::discard);
         source.sendSuccess(() -> Component.literal(dogs.isEmpty()
                 ? "Рядом нет Темы."
