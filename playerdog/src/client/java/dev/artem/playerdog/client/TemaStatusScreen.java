@@ -32,13 +32,15 @@ public final class TemaStatusScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        this.renderBackground(graphics, mouseX, mouseY, delta);
+        // Draw an opaque menu background directly. Calling renderBackground here
+        // triggers the 1.21.11 blur pipeline, which may only run once per frame.
+        graphics.fill(0, 0, this.width, this.height, 0xD0101018);
         int panelWidth = 300;
         int panelHeight = 178;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2 - 5;
 
-        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xE8202028);
+        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xFF202028);
         graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB88A45);
         graphics.drawCenteredString(this.font, Component.literal("ТЕМА — СОСТОЯНИЕ"), this.width / 2, top + 12, 0xFFFFD27A);
 
