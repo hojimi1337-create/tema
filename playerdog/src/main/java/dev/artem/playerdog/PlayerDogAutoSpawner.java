@@ -54,8 +54,7 @@ public final class PlayerDogAutoSpawner {
                 player.getYRot(), 0.0F);
         dog.tame(player);
         dog.setOrderedToSit(false);
-        dog.setCustomName(net.minecraft.network.chat.Component.literal("Компаньон"));
-        dog.setCustomNameVisible(true);
+        // No custom name: the companion should have no floating nameplate.
         dog.setPersistenceRequired();
 
         level.addFreshEntity(dog);
