@@ -63,6 +63,7 @@ public final class PlayerDogEntity extends Wolf {
 
     private BlockPos assignedBed;
     private BlockPos workTarget;
+    private Animal foodTarget;
     private int orderRemaining;
     private int ticksAtBed;
     private int lastWorkMessageTick;
@@ -145,6 +146,7 @@ public final class PlayerDogEntity extends Wolf {
         }
         this.entityData.set(DATA_ORDER, order);
         this.workTarget = null;
+        this.foodTarget = null;
         this.orderRemaining = switch (order) {
             case ORDER_WOOD -> 3;
             case ORDER_FOOD -> 2;
@@ -348,7 +350,7 @@ public final class PlayerDogEntity extends Wolf {
     }
 
     private void tickWorkOrder(ServerLevel level, ServerPlayer owner) {
-        if (this.tickCount % 10 != 0 || isSleepingInAssignedBed() || isExhausted()) {
+        if (isSleepingInAssignedBed() || isExhausted()) {
             return;
         }
 
@@ -359,26 +361,35 @@ public final class PlayerDogEntity extends Wolf {
         }
 
         if (order == ORDER_FOOD) {
-            Animal animal = level.getEntitiesOfClass(Animal.class, this.getBoundingBox().inflate(12.0D),
-                    candidate -> candidate.isAlive()
-                            && (candidate instanceof Cow || candidate instanceof Pig
-                            || candidate instanceof Sheep || candidate instanceof Chicken))
-                    .stream()
-                    .min(Comparator.comparingDouble(this::distanceToSqr))
-                    .orElse(null);
+            if (foodTarget == null || !foodTarget.isAlive()) {
+                if (this.tickCount % 20 != 0) {
+                    return;
+                }
+                foodTarget = level.getEntitiesOfClass(Animal.class, this.getBoundingBox().inflate(12.0D),
+                                candidate -> candidate.isAlive()
+                                        && (candidate instanceof Cow || candidate instanceof Pig
+                                        || candidate instanceof Sheep || candidate instanceof Chicken))
+                        .stream()
+                        .min(Comparator.comparingDouble(this::distanceToSqr))
+                        .orElse(null);
+            }
 
-            if (animal == null) {
+            if (foodTarget == null) {
                 noResources(owner, "Рядом нет животных, чтобы добыть еду.");
                 return;
             }
 
-            if (this.distanceToSqr(animal) > 3.0D) {
-                this.getNavigation().moveTo(animal, 1.05D);
+            if (this.distanceToSqr(foodTarget) > 3.0D) {
+                this.getNavigation().moveTo(foodTarget, 1.05D);
+                return;
+            }
+            if (this.tickCount % 10 != 0) {
                 return;
             }
 
-            ItemStack meat = meatFor(animal);
-            animal.discard();
+            ItemStack meat = meatFor(foodTarget);
+            foodTarget.discard();
+            foodTarget = null;
             giveToOwner(level, owner, meat);
             orderRemaining--;
             if (orderRemaining <= 0) {
@@ -388,6 +399,9 @@ public final class PlayerDogEntity extends Wolf {
         }
 
         if (workTarget == null || !isWantedBlock(level.getBlockState(workTarget), order)) {
+            if (this.tickCount % 20 != 0) {
+                return;
+            }
             workTarget = findWorkBlock(level, order);
         }
         if (workTarget == null) {
@@ -402,6 +416,9 @@ public final class PlayerDogEntity extends Wolf {
         double tz = workTarget.getZ() + 0.5D;
         if (this.distanceToSqr(tx, ty, tz) > 5.0D) {
             this.getNavigation().moveTo(tx, ty, tz, 1.0D);
+            return;
+        }
+        if (this.tickCount % 10 != 0) {
             return;
         }
 
@@ -495,6 +512,7 @@ public final class PlayerDogEntity extends Wolf {
         this.entityData.set(DATA_ORDER, ORDER_NONE);
         this.orderRemaining = 0;
         this.workTarget = null;
+        this.foodTarget = null;
         this.getNavigation().stop();
         owner.displayClientMessage(Component.literal(message), false);
     }
