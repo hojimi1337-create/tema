@@ -454,9 +454,12 @@ public final class PlayerDogEntity extends Wolf {
         BlockPos origin = this.blockPosition();
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (int dx = -8; dx <= 8; dx++) {
-            for (int dy = -4; dy <= 4; dy++) {
-                for (int dz = -8; dz <= 8; dz++) {
+        int horizontalRadius = order == ORDER_MINE ? 12 : 8;
+        int minY = order == ORDER_MINE ? -16 : -4;
+        int maxY = 4;
+        for (int dx = -horizontalRadius; dx <= horizontalRadius; dx++) {
+            for (int dy = minY; dy <= maxY; dy++) {
+                for (int dz = -horizontalRadius; dz <= horizontalRadius; dz++) {
                     BlockPos pos = origin.offset(dx, dy, dz);
                     if (!level.hasChunkAt(pos) || !isWantedBlock(level.getBlockState(pos), order)) {
                         continue;
