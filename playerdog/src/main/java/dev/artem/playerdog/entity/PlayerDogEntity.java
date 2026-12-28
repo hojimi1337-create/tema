@@ -280,25 +280,28 @@ public final class PlayerDogEntity extends Wolf {
         // If the player sleeps, Tema walks to his assigned bed and sleeps too.
         if (owner != null && owner.isSleeping() && assignedBed != null
                 && level.getBlockState(assignedBed).getBlock() instanceof BedBlock) {
-            if (this.isSleeping() && !isSleepingInAssignedBed()) {
-                this.stopSleeping();
-            }
-            this.setNoAi(false);
-            this.setOrderedToSit(false);
+            if (!isSleepingInAssignedBed()) {
+                if (this.isSleeping()) {
+                    this.stopSleeping();
+                }
+                this.setNoAi(false);
+                this.setOrderedToSit(false);
 
-            double bedX = assignedBed.getX() + 0.5D;
-            double bedY = assignedBed.getY();
-            double bedZ = assignedBed.getZ() + 0.5D;
-            if (this.distanceToSqr(bedX, bedY, bedZ) > 2.25D) {
-                this.getNavigation().moveTo(bedX, bedY, bedZ, 1.0D);
-            } else if (!isSleepingInAssignedBed()) {
-                this.getNavigation().stop();
-                this.startSleeping(assignedBed);
+                double bedX = assignedBed.getX() + 0.5D;
+                double bedY = assignedBed.getY();
+                double bedZ = assignedBed.getZ() + 0.5D;
+                if (this.distanceToSqr(bedX, bedY, bedZ) > 2.25D) {
+                    if (this.tickCount % 10 == 0) {
+                        this.getNavigation().moveTo(bedX, bedY, bedZ, 1.0D);
+                    }
+                } else {
+                    this.getNavigation().stop();
+                    this.startSleeping(assignedBed);
+                    this.setNoAi(true);
+                    ticksAtBed = 0;
+                }
+            } else {
                 this.setNoAi(true);
-                ticksAtBed = 0;
-            }
-
-            if (isSleepingInAssignedBed()) {
                 ticksAtBed++;
             }
         } else if (isSleepingInAssignedBed()) {
